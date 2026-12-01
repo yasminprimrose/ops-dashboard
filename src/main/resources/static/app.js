@@ -13,6 +13,8 @@
   var DEFAULT_PRESET_DAYS = 30;
   var LATE_LIMIT = 20;
   var SVG_NS = 'http://www.w3.org/2000/svg';
+  var THEME_KEY = 'theme';
+  var DEFAULT_THEME = 'dark';
 
   // ---------- API client ----------
 
@@ -109,6 +111,7 @@
 
     var els = {
       status: document.getElementById('status-line'),
+      themeToggle: document.getElementById('theme-toggle'),
       form: document.getElementById('range-form'),
       from: document.getElementById('range-from'),
       to: document.getElementById('range-to'),
@@ -332,6 +335,41 @@
       var range = applyPreset(days, state.today);
       return load(range.from, range.to);
     }
+
+    // ---------- Theme ----------
+    // The theme is the data-theme attribute on <html>; all colours live in style.css.
+
+    function readStoredTheme() {
+      try {
+        var stored = root.localStorage ? root.localStorage.getItem(THEME_KEY) : null;
+        return stored === 'light' || stored === 'dark' ? stored : DEFAULT_THEME;
+      } catch (err) {
+        return DEFAULT_THEME;
+      }
+    }
+
+    function storeTheme(theme) {
+      try {
+        if (root.localStorage) { root.localStorage.setItem(THEME_KEY, theme); }
+      } catch (err) {
+        // Storage blocked or full: the theme still changes for this session.
+      }
+    }
+
+    function applyTheme(theme) {
+      document.documentElement.setAttribute('data-theme', theme);
+      var next = theme === 'dark' ? 'light' : 'dark';
+      els.themeToggle.textContent = next === 'light' ? 'Light theme' : 'Dark theme';
+      els.themeToggle.setAttribute('aria-label', 'Switch to ' + next + ' theme');
+    }
+
+    applyTheme(readStoredTheme());
+
+    els.themeToggle.addEventListener('click', function () {
+      var next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      applyTheme(next);
+      storeTheme(next);
+    });
 
     els.form.addEventListener('submit', function (event) {
       event.preventDefault();
